@@ -42,9 +42,9 @@ docker rm -f demo-site
 
 ## Updating the local container on push
 
-The GitHub Action runs on a GitHub-hosted runner, so it cannot update containers on this machine. This repo also has a local `post-push` hook that rebuilds `demotest:latest` and recreates `gracious_margulis` on port 8090 after you push from this machine.
+The GitHub Action runs on a GitHub-hosted runner, so it cannot update containers on this machine. This repo also has a local `pre-push` hook that rebuilds `demotest:latest` and recreates `gracious_margulis` on port 8090 before you push from this machine (when `main` or `master` is being pushed).
 
-The hook calls `scripts/update-local-container.sh`, which:
+The hook calls `scripts/pre-push.sh`, which calls `scripts/update-local-container.sh`. The update script:
 
 1. creates a temporary build context with copies of `app/` and the `Dockerfile`;
 2. updates the `<p id="build-info">` element to `Build info: local push <short-sha>`;
@@ -55,16 +55,16 @@ The hook calls `scripts/update-local-container.sh`, which:
 The hook itself is local and not tracked by Git. After cloning, create it with:
 
 ```bash
-cat > .git/hooks/post-push <<'EOF'
+cat > .git/hooks/pre-push <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-scripts/update-local-container.sh
+scripts/pre-push.sh
 EOF
-chmod +x .git/hooks/post-push
+chmod +x .git/hooks/pre-push
 ```
 
-The hook runs after a successful push from this machine. If Docker fails, the push still completed; check the hook output and run `scripts/update-local-container.sh` manually. The GitHub Action remains the cloud CI check; this hook is the local trigger.
+Important: `pre-push` runs **before** the push, not after. The local container is updated with the current `HEAD` just before the push. If the push fails, the local container is still updated. If you need strictly after-success updates, use a wrapper such as `git push && scripts/update-local-container.sh` or a self-hosted runner. If Docker fails, the push still proceeds; check the hook output and run `scripts/update-local-container.sh` manually. The GitHub Action remains the cloud CI check; this hook is the local trigger.
 
 ## Important: GitHub-hosted runners and your local Docker
 

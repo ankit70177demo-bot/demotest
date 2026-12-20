@@ -64,7 +64,7 @@ EOF
 chmod +x .git/hooks/pre-push
 ```
 
-Important: `pre-push` runs **before** the push, not after. The local container is updated with the current `HEAD` just before the push. If the push fails, the local container is still updated. If you need strictly after-success updates, use a wrapper such as `git push && scripts/update-local-container.sh` or a self-hosted runner. If Docker fails, the push still proceeds; check the hook output and run `scripts/update-local-container.sh` manually. The GitHub Action remains the cloud CI check; this hook is the local trigger.
+Important: `pre-push` runs **before** the push, not after. The local container is updated with the current `HEAD` just before the push. If the push fails, the local container is still updated. If you need strictly after-success updates, use a wrapper such as `git push && scripts/update-local-container.sh` or a self-hosted runner. If Docker fails, the hook prints a warning and the push still proceeds; run `scripts/update-local-container.sh` manually to update the container. The GitHub Action remains the cloud CI check; this hook is the local trigger.
 
 ## Important: GitHub-hosted runners and your local Docker
 

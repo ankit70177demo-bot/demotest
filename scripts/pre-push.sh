@@ -8,6 +8,9 @@ while read -r local_ref local_oid remote_ref remote_oid; do
   case "$local_ref" in
     refs/heads/main|refs/heads/master) update=1 ;;
   esac
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master) update=1 ;;
+  esac
 done
 
 if [ "$update" -ne 1 ]; then
@@ -16,4 +19,8 @@ if [ "$update" -ne 1 ]; then
 fi
 
 echo "pre-push: updating local container before push..."
-scripts/update-local-container.sh
+if ! scripts/update-local-container.sh; then
+  echo "pre-push: warning: local container update failed; the push will continue" >&2
+fi
+
+exit 0

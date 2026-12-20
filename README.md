@@ -16,9 +16,10 @@ when you push to `main`.
 1. Check out the repository.
 2. Build the Docker image from `app/`.
 3. Start the container and wait for nginx.
-4. Use `docker exec` to replace `Build info: pending` in
+4. Update the `<p id="build-info">` element in
    `/usr/share/nginx/html/index.html` inside the running container with the current
-   GitHub Actions run number.
+   GitHub Actions run number. The workflow targets the element by its id, not its
+   text, so editing the page does not break the update.
 5. Request the page and confirm the new build info is served from inside the container.
 6. Remove the container.
 
@@ -27,14 +28,15 @@ manually from the **Actions** tab using **Run workflow**.
 
 ## Trying it locally
 
-The same steps work without GitHub:
+The same steps work without GitHub (use port 8090 if 8080 is already taken):
 
 ```bash
 docker build -t demo-site:latest .
-docker run -d --name demo-site -p 8080:80 demo-site:latest
-docker exec demo-site sh -c \
-  "sed -i 's/Build info: pending/Build info: local test/' /usr/share/nginx/html/index.html"
-curl http://localhost:8080/
+docker run -d --name demo-site -p 8090:80 demo-site:latest
+BUILD_INFO="Build info: local test" \
+  python3 .github/scripts/update-build-info.py app/index.html /tmp/index.local.html
+docker cp /tmp/index.local.html demo-site:/usr/share/nginx/html/index.html
+curl http://localhost:8090/
 docker rm -f demo-site
 ```
 

@@ -32,10 +32,12 @@ jobs:
             sleep 1
           done
 
-      - name: Change the file inside the container
+      - name: Change the build info inside the container
         run: |
-          docker exec demo-site sh -c \
-            "sed -i 's/Build info: pending/Build info: GitHub Actions run ${GITHUB_RUN_NUMBER} (id ${GITHUB_RUN_ID})/' /usr/share/nginx/html/index.html"
+          BUILD_INFO="Build info: GitHub Actions run ${GITHUB_RUN_NUMBER} (id ${GITHUB_RUN_ID})" \
+            python3 .github/scripts/update-build-info.py app/index.html /tmp/index.updated.html
+          grep -A3 'build-info' /tmp/index.updated.html
+          docker cp /tmp/index.updated.html demo-site:/usr/share/nginx/html/index.html
           docker exec demo-site cat /usr/share/nginx/html/index.html | grep -F "Build info: GitHub Actions run ${GITHUB_RUN_NUMBER}"
 
       - name: Verify the change is served

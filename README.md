@@ -40,6 +40,32 @@ curl http://localhost:8090/
 docker rm -f demo-site
 ```
 
+## Updating the local container on push
+
+The GitHub Action runs on a GitHub-hosted runner, so it cannot update containers on this machine. This repo also has a local `post-push` hook that rebuilds `demotest:latest` and recreates `gracious_margulis` on port 8090 after you push from this machine.
+
+The hook calls `scripts/update-local-container.sh`, which:
+
+1. creates a temporary build context with copies of `app/` and the `Dockerfile`;
+2. updates the `<p id="build-info">` element to `Build info: local push <short-sha>`;
+3. builds `demotest:latest`;
+4. removes and recreates `gracious_margulis` on port 8090;
+5. verifies the page serves the new build info.
+
+The hook itself is local and not tracked by Git. After cloning, create it with:
+
+```bash
+cat > .git/hooks/post-push <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+scripts/update-local-container.sh
+EOF
+chmod +x .git/hooks/post-push
+```
+
+The hook runs after a successful push from this machine. If Docker fails, the push still completed; check the hook output and run `scripts/update-local-container.sh` manually. The GitHub Action remains the cloud CI check; this hook is the local trigger.
+
 ## Important: GitHub-hosted runners and your local Docker
 
 `ubuntu-latest` runners are separate cloud machines. They can build and run their own
